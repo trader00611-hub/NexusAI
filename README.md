@@ -7,7 +7,7 @@ An AI-native engineering and product triage platform built with TypeScript, Expr
 
 ## Live Working Demo
 
-- **Cloud Run Shared App**: [Open Live App](https://ais-pre-pcei6qs5ytvv5qmbz5vuiy-274569230580.asia-east1.run.app) *(activate via AI Studio Publish)*
+- **Live Deployed App (Cloud Run)**: [https://ais-pre-pcei6qs5ytvv5qmbz5vuiy-274569230580.asia-east1.run.app](https://ais-pre-pcei6qs5ytvv5qmbz5vuiy-274569230580.asia-east1.run.app)
 - **1-Click Deploy from GitHub**: Click **Deploy to Render** above (uses [`render.yaml`](./render.yaml)), add `GEMINI_API_KEY`, and get a public URL in ~2 minutes.
 
 ## Core Capabilities

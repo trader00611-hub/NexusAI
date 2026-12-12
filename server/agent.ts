@@ -1,5 +1,5 @@
 import {
-  FunctionDeclaration,
+  type FunctionDeclaration,
   GoogleGenAI,
   ThinkingLevel,
   Type,
