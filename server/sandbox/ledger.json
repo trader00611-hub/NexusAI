@@ -1,0 +1,44 @@
+[
+  {
+    "id": "TX-101",
+    "borrowerPhone": "9811002211",
+    "amount": 12000,
+    "status": "SETTLED",
+    "timestampUtc": "2026-12-12T04:15:00Z"
+  },
+  {
+    "id": "TX-102",
+    "borrowerPhone": "9822003344",
+    "amount": 8500,
+    "status": "SETTLED",
+    "timestampUtc": "2026-12-12T06:40:00Z"
+  },
+  {
+    "id": "TX-103",
+    "borrowerPhone": "9833004455",
+    "amount": 14000,
+    "status": "REVERSED",
+    "timestampUtc": "2026-12-12T07:10:00Z"
+  },
+  {
+    "id": "TX-104",
+    "borrowerPhone": "9844005566",
+    "amount": 4500,
+    "status": "FAILED",
+    "timestampUtc": "2026-12-12T08:05:00Z"
+  },
+  {
+    "id": "TX-105",
+    "borrowerPhone": "9855006677",
+    "amount": 4500,
+    "status": "SETTLED",
+    "timestampUtc": "2026-12-11T19:30:00Z"
+  },
+  {
+    "id": "TX-106",
+    "borrowerPhone": "9866007788",
+    "amount": 6200,
+    "status": "PENDING",
+    "timestampUtc": "2026-12-12T09:20:00Z"
+  }
+]

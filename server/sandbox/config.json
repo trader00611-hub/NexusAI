@@ -1,0 +1,10 @@
+{
+  "service": "collections-dialer-core",
+  "environment": "sandbox",
+  "compliance_call_start_hour": 9,
+  "compliance_call_cutoff_hour": 19,
+  "compliance_policy_ref": "RBI-COL-2024-7PM",
+  "whatsapp_webhook_timeout_ms": 3000,
+  "report_mask_pii_default": true,
+  "dashboard_timezone": "Asia/Kolkata"
+}

@@ -1,0 +1,7 @@
+2026-12-12T09:14:02Z WARN [collections-dashboard] Reconciliation mismatch detected for IST 2026-12-12: dashboard_reported=45200 ledger_settled_only=25000 delta=+20200
+2026-12-12T09:14:03Z INFO [collections-dashboard] Aggregation query used raw timestampUtc.slice(0, 10) and included statuses: SETTLED, REVERSED, FAILED, PENDING
+2026-12-12T10:02:11Z INFO [whatsapp-worker] Template payment_reminder_v2 delivered in 1180ms (timeout=3000ms, idempotency=ok)
+2026-12-12T13:31:05Z INFO [dialer-core] Blocked outbound call attempt by agent_id=AGT-42 at 19:01 IST — reason=RBI-COL-2024-7PM compliance_call_cutoff_hour=19
+2026-12-12T13:34:19Z INFO [dialer-core] Blocked outbound call attempt by agent_id=AGT-19 at 19:04 IST — reason=RBI-COL-2024-7PM compliance_call_cutoff_hour=19
+2026-12-12T14:10:45Z INFO [dialer-metrics] Average agent call handle=198s, post-call manual wrap-up=48s (24% of total cycle time)
+2026-12-12T14:25:00Z WARN [reports-exporter] Unmasked PII export attempted by role=operations; denied per SEC-PII-02 policy

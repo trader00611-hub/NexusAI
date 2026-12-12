@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Agent",
+  "description": "Autonomous AI Product and Engineering Agent platform for requirement gathering, dynamic classification, sandboxed bug resolution, PRD authoring, and auditability.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

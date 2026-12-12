@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+!server/sandbox/app.log
+.env*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+data/
