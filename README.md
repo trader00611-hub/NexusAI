@@ -1,13 +1,12 @@
 # Meridian Agent — Autonomous AI Product & Engineering Platform
 
+**Live Working App:** [https://meridian-agent-6201.ai.studio/](https://meridian-agent-6201.ai.studio/)
+
 [![Meridian Agent CI](https://github.com/trader00611-hub/meridian-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/trader00611-hub/meridian-agent/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/trader00611-hub/meridian-agent)
 
 An AI-native engineering and product triage platform built with TypeScript, Express, native Node SQLite (`node:sqlite`), React 19, Tailwind CSS, and the Google `@google/genai` SDK (`gemini-4-hydrogen`).
 
-## Live Working Demo
-
-- **Live Deployed App (Cloud Run)**: [https://ais-pre-pcei6qs5ytvv5qmbz5vuiy-274569230580.asia-east1.run.app](https://ais-pre-pcei6qs5ytvv5qmbz5vuiy-274569230580.asia-east1.run.app)
 - **1-Click Deploy from GitHub**: Click **Deploy to Render** above (uses [`render.yaml`](./render.yaml)), add `GEMINI_API_KEY`, and get a public URL in ~2 minutes.
 
 ## Core Capabilities
