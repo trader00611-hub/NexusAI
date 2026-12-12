@@ -7,7 +7,6 @@ import {
   Clock,
   FileCode2,
   GitPullRequest,
-  Play,
   RotateCcw,
   Send,
   ShieldCheck,
@@ -33,6 +32,7 @@ interface WorkspaceViewProps {
   loadingIssue: boolean;
   sending: boolean;
   errorBanner: string | null;
+  onChangeRole: (role: UserRole) => void;
   onSelectIssue: (id: string) => void;
   onSendMessage: (content: string) => Promise<void>;
   onLaunchScenario: (title: string, description: string, scenarioRole?: UserRole) => Promise<void>;
@@ -50,29 +50,29 @@ const SCENARIO_PRESETS: Array<{
   role: UserRole;
 }> = [
   {
-    code: 'Scenario 1',
-    label: 'Ambiguous Bug',
+    code: 'Example 1',
+    label: 'Dashboard numbers look wrong',
     title: 'Collection dashboard showing incorrect numbers',
     description: 'The collection dashboard is showing incorrect numbers.',
     role: 'operations',
   },
   {
-    code: 'Scenario 2',
-    label: 'Ambiguous Requirement',
+    code: 'Example 2',
+    label: 'Need help improving team speed',
     title: 'Improve agent productivity with AI',
     description: 'We need AI to improve agent productivity.',
     role: 'operations',
   },
   {
-    code: 'Scenario 3',
-    label: '7 PM Call Block',
+    code: 'Example 3',
+    label: 'Calls blocked after 7 PM',
     title: 'Agents unable to call customers after 7 PM',
     description: 'The system is not allowing agents to call customers after 7 PM. Please fix this.',
     role: 'operations',
   },
   {
-    code: 'Scenario 4',
-    label: 'Conflicting Stakeholders',
+    code: 'Example 4',
+    label: 'Conflicting report rules',
     title: 'Collection reports CSV download policy',
     description:
       'We need an option for collections agents to download daily collection reports as CSV with full customer phone numbers for follow-up.',
@@ -81,7 +81,20 @@ const SCENARIO_PRESETS: Array<{
 ];
 
 function formatClassification(value: string): string {
+  if (value === 'config_issue') return 'Rule / Configuration';
+  if (value === 'new_feature') return 'New Feature';
+  if (value === 'unclassified') return 'Under Review';
   return value.replace(/_/g, ' ');
+}
+
+function formatPlainStatus(status: string): string {
+  if (status === 'intake') return 'Received';
+  if (status === 'investigating') return 'AI Checking';
+  if (status === 'awaiting_approval') return 'Needs Your Approval';
+  if (status === 'resolved') return 'Solved & Closed';
+  if (status === 'escalated') return 'Sent to Engineer';
+  if (status === 'reopened') return 'Reopened';
+  return status.replace(/_/g, ' ');
 }
 
 function getStatusTextClass(status: string): string {
@@ -101,6 +114,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   loadingIssue,
   sending,
   errorBanner,
+  onChangeRole,
   onSelectIssue,
   onSendMessage,
   onLaunchScenario,
@@ -109,6 +123,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onSimulateFailingPatch,
   onAddFeedbackDoc,
 }) => {
+  const [quickProblem, setQuickProblem] = useState('');
   const [draft, setDraft] = useState('');
   const [inspectorTab, setInspectorTab] = useState<'overview' | 'code' | 'prd' | 'governance'>('overview');
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
@@ -122,6 +137,15 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     if (statusFilter === 'all') return true;
     return item.status === statusFilter;
   });
+
+  const handleQuickAsk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = quickProblem.trim();
+    if (!text || sending) return;
+    setQuickProblem('');
+    const shortTitle = text.length > 64 ? `${text.slice(0, 61)}...` : text;
+    await onLaunchScenario(shortTitle, text);
+  };
 
   const handleSubmitMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,17 +163,48 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   };
 
   const pendingApprovals = approvals.filter((a) => a.status === 'pending');
+  const activeStep = !selectedIssue
+    ? 1
+    : selectedIssue.status === 'resolved'
+      ? 3
+      : pendingApprovals.length > 0 || selectedIssue.status === 'awaiting_approval'
+        ? 3
+        : 2;
 
   return (
     <div className="space-y-4">
-      {/* Scenario Quick-Launch Bar */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-slate-600">
-          <span className="font-semibold text-slate-900">Mandatory Demonstration Scenarios</span>
-          <span className="mx-2 text-slate-300">|</span>
-          <span>Launch live Gemini tool-calling investigations</span>
+      {/* Beginner-Friendly Plain-English Ask Box */}
+      <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h1 className="text-base font-semibold text-slate-900">Describe any problem or request in plain English</h1>
+            <p className="text-xs text-slate-600 mt-0.5">
+              You do not need technical knowledge. Type what went wrong or what feature you need—the assistant checks logs, policies, and code automatically, then tells you the exact next step.
+            </p>
+          </div>
+          <span className="text-xs text-slate-500">Step 1: Ask → Step 2: AI Investigates → Step 3: Approve &amp; Solve</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <form onSubmit={handleQuickAsk} className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={quickProblem}
+            disabled={sending}
+            onChange={(e) => setQuickProblem(e.target.value)}
+            placeholder="Example: Why are my dashboard collection numbers wrong? or We need to download daily reports..."
+            className="flex-1 px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+          />
+          <button
+            type="submit"
+            disabled={sending || !quickProblem.trim()}
+            className="px-5 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+          >
+            {sending ? 'Investigating...' : 'Solve My Issue'}
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-xs text-slate-500">Or try a 1-click example:</span>
           {SCENARIO_PRESETS.map((preset) => (
             <button
               key={preset.code}
@@ -158,7 +213,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               onClick={() => onLaunchScenario(preset.title, preset.description, preset.role)}
               className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md hover:bg-slate-100 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
             >
-              {preset.code}: {preset.label}
+              {preset.label}
             </button>
           ))}
         </div>
@@ -176,21 +231,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         <aside className="lg:col-span-3 bg-white border border-slate-200 rounded-lg overflow-hidden">
           <div className="p-3 border-b border-slate-200 space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">Active Requests</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Your Requests</h2>
               <span className="text-xs font-mono tabular-nums text-slate-500">{filteredIssues.length}</span>
             </div>
             <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
               {[
                 { key: 'all', label: 'All' },
-                { key: 'awaiting_approval', label: 'Approvals' },
-                { key: 'investigating', label: 'Active' },
-                { key: 'resolved', label: 'Resolved' },
+                { key: 'awaiting_approval', label: 'Action Needed' },
+                { key: 'investigating', label: 'Checking' },
+                { key: 'resolved', label: 'Solved' },
               ].map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`flex-1 px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                  className={`flex-1 px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap truncate ${
                     statusFilter === tab.key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -203,7 +258,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
             {filteredIssues.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
-                No requests match this filter. Launch a scenario above or submit a new request.
+                No requests in this view yet. Type a problem above or click any example to start.
               </div>
             ) : (
               filteredIssues.map((issue) => {
@@ -219,18 +274,22 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
                       <span className="font-mono tabular-nums text-slate-600">{issue.id}</span>
-                      <span className={`font-medium capitalize ${getStatusTextClass(issue.status)}`}>
-                        {issue.status.replace(/_/g, ' ')}
+                      <span className={`font-medium ${getStatusTextClass(issue.status)}`}>
+                        {formatPlainStatus(issue.status)}
                       </span>
                     </div>
-                    <p className={`text-sm leading-snug line-clamp-2 ${isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}`}>
+                    <p
+                      className={`text-sm leading-snug line-clamp-2 ${
+                        isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'
+                      }`}
+                    >
                       {issue.title}
                     </p>
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
                       <span className="capitalize">{formatClassification(issue.classification)}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">
-                        {Math.round(issue.classification_confidence * 100)}%
+                        {Math.round(issue.classification_confidence * 100)}% sure
                       </span>
                     </div>
                   </button>
@@ -240,59 +299,99 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           </div>
         </aside>
 
-        {/* Center Pane: Conversation & Autonomous Tool Execution Trace */}
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-lg flex flex-col min-h-[680px] max-h-[760px]">
+        {/* Center Pane: Conversation & Guided Action Banner */}
+        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-lg flex flex-col min-h-[680px] max-h-[820px]">
           {!selectedIssue ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <p className="text-base font-semibold text-slate-900">Select or launch a request</p>
+              <p className="text-base font-semibold text-slate-900">Ready when you are</p>
               <p className="mt-1 text-sm text-slate-500 max-w-sm">
-                Choose an active issue from the left queue or launch one of the mandatory scenarios above to watch the Gemini agent investigate.
+                Type any problem in the box above or pick a request on the left to see how the AI investigates and solves it.
               </p>
             </div>
           ) : (
             <>
-              <div className="p-4 border-b border-slate-200 flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span className="font-mono tabular-nums text-slate-700">{selectedIssue.id}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="capitalize">{formatClassification(selectedIssue.classification)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className={`font-medium capitalize ${getStatusTextClass(selectedIssue.status)}`}>
-                      {selectedIssue.status.replace(/_/g, ' ')}
-                    </span>
+              {/* Header + Simple 3-Step Tracker */}
+              <div className="p-4 border-b border-slate-200 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span className="font-mono tabular-nums text-slate-700">{selectedIssue.id}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="capitalize">{formatClassification(selectedIssue.classification)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className={`font-medium ${getStatusTextClass(selectedIssue.status)}`}>
+                        {formatPlainStatus(selectedIssue.status)}
+                      </span>
+                    </div>
+                    <h2 className="mt-1 text-base font-semibold text-slate-900 truncate">{selectedIssue.title}</h2>
                   </div>
-                  <h2 className="mt-1 text-base font-semibold text-slate-900 truncate">{selectedIssue.title}</h2>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {selectedIssue.classification === 'bug' && (
+                      <button
+                        type="button"
+                        disabled={sending}
+                        onClick={onSimulateFailingPatch}
+                        className="px-2.5 py-1.5 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 transition-colors whitespace-nowrap disabled:opacity-50"
+                        title="Test what happens if a proposed fix fails automated checks"
+                      >
+                        Test Broken Fix
+                      </button>
+                    )}
+                    {(selectedIssue.classification === 'new_feature' ||
+                      selectedIssue.classification === 'enhancement' ||
+                      selectedIssue.classification === 'config_issue' ||
+                      selectedIssue.title.toLowerCase().includes('report')) && (
+                      <button
+                        type="button"
+                        disabled={sending}
+                        onClick={handleInjectConflictingStakeholder}
+                        className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap disabled:opacity-50"
+                        title="Simulate another teammate disagreeing with this rule"
+                      >
+                        Add Teammate Conflict
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {selectedIssue.classification === 'bug' && (
-                    <button
-                      type="button"
-                      disabled={sending}
-                      onClick={onSimulateFailingPatch}
-                      className="px-2.5 py-1.5 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 transition-colors whitespace-nowrap disabled:opacity-50"
-                      title="Scenario 5: Test an incomplete patch that fails regression tests"
-                    >
-                      Simulate Failing Patch
-                    </button>
-                  )}
-                  {(selectedIssue.classification === 'new_feature' ||
-                    selectedIssue.classification === 'enhancement' ||
-                    selectedIssue.classification === 'config_issue' ||
-                    selectedIssue.title.toLowerCase().includes('report')) && (
-                    <button
-                      type="button"
-                      disabled={sending}
-                      onClick={handleInjectConflictingStakeholder}
-                      className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap disabled:opacity-50"
-                      title="Scenario 4: Inject contradictory stakeholder requirement"
-                    >
-                      Inject Conflict
-                    </button>
-                  )}
+
+                {/* Simple 3-Step Visual Progress */}
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  {[
+                    { step: 1, label: '1. Problem Shared' },
+                    { step: 2, label: '2. AI Checked Evidence' },
+                    {
+                      step: 3,
+                      label:
+                        selectedIssue.status === 'resolved'
+                          ? '3. Solved'
+                          : pendingApprovals.length > 0
+                            ? '3. Ready to Approve'
+                            : '3. Next Step',
+                    },
+                  ].map((item) => {
+                    const completed =
+                      item.step < activeStep || (item.step === 3 && selectedIssue.status === 'resolved');
+                    const current = item.step === activeStep && selectedIssue.status !== 'resolved';
+                    return (
+                      <div
+                        key={item.step}
+                        className={`px-2.5 py-1.5 rounded border text-center truncate ${
+                          completed
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800 font-medium'
+                            : current
+                              ? 'bg-slate-900 border-slate-900 text-white font-medium'
+                              : 'bg-slate-50 border-slate-200 text-slate-500'
+                        }`}
+                      >
+                        {item.label}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
+              {/* Conversation History */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {loadingIssue ? (
                   <div className="space-y-3">
@@ -307,7 +406,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
                     if (isSystem) {
                       return (
-                        <div key={msg.id} className="py-2 px-3 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-600">
+                        <div
+                          key={msg.id}
+                          className="py-2 px-3 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-600"
+                        >
                           <span className="font-medium text-slate-800">{msg.sender_name}: </span>
                           {msg.content}
                         </div>
@@ -320,11 +422,14 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-slate-900">{msg.sender_name}</span>
                             <span aria-hidden="true">·</span>
-                            <span>{msg.sender_role === 'agent' ? 'Autonomous Agent' : ROLE_ACTORS[msg.sender_role]?.title ?? msg.sender_role}</span>
+                            <span>
+                              {msg.sender_role === 'agent'
+                                ? 'AI Assistant'
+                                : ROLE_ACTORS[msg.sender_role]?.title ?? msg.sender_role}
+                            </span>
                           </div>
                           <div className="flex items-center gap-2 font-mono tabular-nums">
-                            {msg.latency_ms ? <span>{msg.latency_ms}ms</span> : null}
-                            {msg.token_estimate ? <span>~{msg.token_estimate} tok</span> : null}
+                            {msg.latency_ms ? <span>{(msg.latency_ms / 1000).toFixed(1)}s</span> : null}
                           </div>
                         </div>
 
@@ -347,7 +452,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             >
                               <span className="flex items-center gap-2 font-medium">
                                 <Wrench className="w-3.5 h-3.5 text-slate-500" />
-                                Executed {msg.tool_calls.length} tool call{msg.tool_calls.length > 1 ? 's' : ''}
+                                View {msg.tool_calls.length} check{msg.tool_calls.length > 1 ? 's' : ''} the AI ran behind the scenes
                               </span>
                               {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                             </button>
@@ -374,11 +479,80 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 )}
               </div>
 
-              {/* Conversation Input */}
+              {/* Plain-English Inline Action Card when Approval is Needed */}
+              {pendingApprovals.length > 0 && (
+                <div className="mx-3 mb-2 p-3.5 bg-amber-50 border border-amber-200 rounded-lg space-y-2.5">
+                  {pendingApprovals.map((apr) => {
+                    const allowedForRole =
+                      apr.required_role === 'product_manager'
+                        ? role === 'product_manager' || role === 'engineering_lead'
+                        : role === 'engineering_lead';
+
+                    return (
+                      <div key={apr.id} className="space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-amber-950">
+                            Next Step Needed: {apr.title}
+                          </span>
+                          <span className="font-mono text-amber-800">{apr.id}</span>
+                        </div>
+                        <p className="text-amber-900 leading-relaxed">
+                          The AI verified a safe fix and paused for human sign-off before making any live changes.
+                        </p>
+
+                        {!allowedForRole ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span className="text-amber-900">
+                              Required permission: <strong>{apr.required_role.replace(/_/g, ' ')}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onChangeRole(apr.required_role)}
+                              className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 whitespace-nowrap"
+                            >
+                              Switch to {apr.required_role.replace(/_/g, ' ')} to Approve
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onResolveApproval(apr.id, 'approved', approvalNotes[apr.id] ?? 'Approved after review.')
+                              }
+                              className="px-3.5 py-1.5 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
+                            >
+                              Approve &amp; Finish
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onResolveApproval(apr.id, 'rejected', approvalNotes[apr.id] ?? 'Needs revision.')
+                              }
+                              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                            >
+                              Reject
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setInspectorTab('code')}
+                              className="px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 underline whitespace-nowrap"
+                            >
+                              View Fix Details
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Follow-up Reply Box */}
               <form onSubmit={handleSubmitMessage} className="p-3 border-t border-slate-200 bg-slate-50/60">
                 <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
                   <span>
-                    Responding as <strong className="text-slate-800">{ROLE_ACTORS[role].name}</strong> ({ROLE_ACTORS[role].title})
+                    Replying as <strong className="text-slate-800">{ROLE_ACTORS[role].name}</strong> ({ROLE_ACTORS[role].title})
                   </span>
                 </div>
                 <div className="flex gap-2">
@@ -387,7 +561,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     value={draft}
                     disabled={sending}
                     onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Provide context, answer agent questions, or add stakeholder constraints..."
+                    placeholder="Answer the AI's question or add more details..."
                     className="flex-1 px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                   />
                   <button
@@ -396,7 +570,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     className="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    {sending ? 'Reasoning...' : 'Send'}
+                    {sending ? 'Thinking...' : 'Reply'}
                   </button>
                 </div>
               </form>
@@ -405,13 +579,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </section>
 
         {/* Right Pane: Evidence, Diff/Tests, PRD, and Governance */}
-        <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-lg overflow-hidden min-h-[680px] max-h-[760px] flex flex-col">
+        <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-lg overflow-hidden min-h-[680px] max-h-[820px] flex flex-col">
           <div className="p-2 border-b border-slate-200 bg-slate-50/60">
             <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-md">
               {[
-                { key: 'overview', label: 'Triage' },
-                { key: 'code', label: 'Diff & Tests' },
-                { key: 'prd', label: 'PRD' },
+                { key: 'overview', label: 'Summary' },
+                { key: 'code', label: 'Fix & Tests' },
+                { key: 'prd', label: 'Plan (PRD)' },
                 { key: 'governance', label: `Approvals${pendingApprovals.length ? ` (${pendingApprovals.length})` : ''}` },
               ].map((tab) => (
                 <button
@@ -429,13 +603,15 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           </div>
 
           {!selectedIssue ? (
-            <div className="p-6 text-sm text-slate-500">Select a request to inspect evidence, diffs, PRD versions, and approvals.</div>
+            <div className="p-6 text-sm text-slate-500">
+              Select a request to see the AI&apos;s diagnosis, proposed code fix, feature plan, and approval controls.
+            </div>
           ) : (
             <div className="flex-1 overflow-y-auto p-4 space-y-5">
               {inspectorTab === 'overview' && (
                 <>
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Classification & Reasoning</h3>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">What the AI Found</h3>
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
                       <div className="flex items-center justify-between text-sm">
                         <span className="font-semibold text-slate-900 capitalize">
@@ -446,14 +622,14 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-slate-700 leading-relaxed">
-                        {selectedIssue.classification_reasoning || 'Awaiting agent triage.'}
+                        {selectedIssue.classification_reasoning || 'Awaiting AI investigation.'}
                       </p>
                     </div>
                   </div>
 
                   {selectedIssue.classification_history.length > 0 && (
                     <div className="space-y-2">
-                      <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Classification Revisions</h3>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Decision Updates</h3>
                       <div className="space-y-2">
                         {selectedIssue.classification_history.map((rev, idx) => (
                           <div key={idx} className="p-2.5 border border-slate-200 rounded-md text-xs space-y-1">
@@ -469,7 +645,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
                   {selectedIssue.root_cause && (
                     <div className="space-y-1.5">
-                      <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Identified Root Cause</h3>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Root Cause</h3>
                       <p className="p-3 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 leading-relaxed">
                         {selectedIssue.root_cause}
                       </p>
@@ -478,7 +654,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
                   {selectedIssue.blocker && (
                     <div className="space-y-1.5">
-                      <h3 className="text-xs font-semibold text-red-700 uppercase tracking-wider">Active Blocker</h3>
+                      <h3 className="text-xs font-semibold text-red-700 uppercase tracking-wider">Blocker</h3>
                       <p className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-800">
                         {selectedIssue.blocker}
                       </p>
@@ -486,7 +662,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   )}
 
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stakeholders & Ownership</h3>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">People Involved</h3>
                     <div className="text-xs text-slate-700 space-y-1">
                       {selectedIssue.stakeholders.map((s) => (
                         <div key={s} className="py-1 border-b border-slate-100 last:border-0">
@@ -496,14 +672,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Post-delivery Validation / Reopen Loop */}
                   <div className="pt-3 border-t border-slate-200 space-y-2">
-                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Outcome Validation</h3>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Did this solve your problem?</h3>
                     <input
                       type="text"
                       value={validationNotes}
                       onChange={(e) => setValidationNotes(e.target.value)}
-                      placeholder="Validation note or reason for reopening..."
+                      placeholder="Optional note (or why it still fails)..."
                       className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
                     />
                     <div className="flex gap-2">
@@ -512,7 +687,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         onClick={() => onValidateIssue('confirmed', validationNotes)}
                         className="flex-1 px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100"
                       >
-                        Validate &amp; Close
+                        Yes, Mark Solved
                       </button>
                       <button
                         type="button"
@@ -520,7 +695,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         className="flex-1 px-3 py-1.5 text-xs font-medium text-red-800 bg-red-50 border border-red-200 rounded-md hover:bg-red-100 flex items-center justify-center gap-1"
                       >
                         <RotateCcw className="w-3 h-3" />
-                        Reopen
+                        No, Reopen
                       </button>
                     </div>
                   </div>
@@ -532,7 +707,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                       <GitPullRequest className="w-3.5 h-3.5" />
-                      PR Status: <span className="capitalize">{selectedIssue.pr_status.replace(/_/g, ' ')}</span>
+                      Fix Status: <span className="capitalize">{selectedIssue.pr_status.replace(/_/g, ' ')}</span>
                     </span>
                     {selectedIssue.proposed_fix_file && (
                       <span className="font-mono text-slate-500">{selectedIssue.proposed_fix_file}</span>
@@ -554,7 +729,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           ) : (
                             <AlertTriangle className="w-4 h-4" />
                           )}
-                          {selectedIssue.test_results.passed ? 'Sandbox Tests Passed' : 'Sandbox Tests Failed'}
+                          {selectedIssue.test_results.passed ? 'Automated Safety Checks Passed' : 'Safety Checks Failed'}
                         </span>
                         <span className="font-mono tabular-nums">
                           {selectedIssue.test_results.passed_count}/{selectedIssue.test_results.total} passing
@@ -568,7 +743,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   ) : (
                     <div className="p-4 border border-slate-200 rounded-md text-xs text-slate-500 flex items-center gap-2">
                       <Terminal className="w-4 h-4" />
-                      No sandbox test run attached to this issue yet.
+                      No automated code tests needed or run for this request yet.
                     </div>
                   )}
 
@@ -576,7 +751,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     <div className="space-y-1.5">
                       <h4 className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <FileCode2 className="w-3.5 h-3.5" />
-                        Proposed Patch Diff
+                        Proposed Code Changes
                       </h4>
                       <pre className="p-3 bg-slate-900 text-slate-100 rounded-md text-[11px] font-mono overflow-x-auto max-h-64">
                         {selectedIssue.proposed_fix_diff}
@@ -584,7 +759,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     </div>
                   ) : (
                     <div className="p-4 border border-slate-200 rounded-md text-xs text-slate-500">
-                      No code patch proposed yet.
+                      No code patch proposed for this issue.
                     </div>
                   )}
                 </div>
@@ -594,13 +769,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <div className="space-y-4">
                   {!selectedIssue.prd_document ? (
                     <div className="p-4 border border-slate-200 rounded-md text-xs text-slate-500">
-                      No PRD drafted yet. Product requests and enhancements generate an evolving PRD here.
+                      No feature plan drafted yet. When you ask for a new feature or improvement, the AI builds a structured plan here.
                     </div>
                   ) : (
                     <>
                       <div className="flex items-center justify-between text-xs text-slate-600 pb-2 border-b border-slate-200">
                         <span className="font-semibold text-slate-900">
-                          PRD v{selectedIssue.prd_document.version}
+                          Feature Plan v{selectedIssue.prd_document.version}
                         </span>
                         <span className="capitalize">
                           Status: {selectedIssue.prd_document.approval_status.replace(/_/g, ' ')}
@@ -610,7 +785,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       {selectedIssue.prd_document.conflicts.length > 0 && (
                         <div className="space-y-2">
                           <h4 className="text-xs font-semibold text-red-700 uppercase tracking-wider">
-                            Stakeholder Conflicts (Preserved)
+                            Disagreements to Resolve
                           </h4>
                           {selectedIssue.prd_document.conflicts.map((conflict) => (
                             <div
@@ -658,7 +833,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         </div>
                         {selectedIssue.prd_document.challenged_assumptions.length > 0 && (
                           <div>
-                            <span className="font-semibold text-slate-800 block mb-0.5">Challenged Assumptions</span>
+                            <span className="font-semibold text-slate-800 block mb-0.5">Questions &amp; Challenged Assumptions</span>
                             <ul className="list-disc pl-4 text-slate-700 space-y-0.5">
                               {selectedIssue.prd_document.challenged_assumptions.map((a, idx) => (
                                 <li key={idx}>{a}</li>
@@ -697,12 +872,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   <div className="space-y-2">
                     <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      Human-in-the-Loop Approval Gates
+                      Approvals
                     </h3>
 
                     {approvals.length === 0 ? (
                       <p className="text-xs text-slate-500 p-3 border border-slate-200 rounded-md">
-                        No approval gates triggered for this issue yet.
+                        No approvals required for this request yet.
                       </p>
                     ) : (
                       approvals.map((apr) => (
@@ -722,7 +897,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                 type="text"
                                 value={approvalNotes[apr.id] ?? ''}
                                 onChange={(e) => setApprovalNotes((prev) => ({ ...prev, [apr.id]: e.target.value }))}
-                                placeholder="Reviewer decision note..."
+                                placeholder="Optional note..."
                                 className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
                               />
                               <div className="flex gap-2">
@@ -752,23 +927,22 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     )}
                   </div>
 
-                  {/* Teach Knowledge Base / Feedback Correction */}
                   <div className="pt-3 border-t border-slate-200 space-y-2">
                     <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Record Human Feedback Correction
+                      Teach the AI a Correction
                     </h3>
                     <input
                       type="text"
                       value={feedbackTitle}
                       onChange={(e) => setFeedbackTitle(e.target.value)}
-                      placeholder="Correction rule title..."
+                      placeholder="Rule or correction title..."
                       className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
                     />
                     <textarea
                       rows={2}
                       value={feedbackContent}
                       onChange={(e) => setFeedbackContent(e.target.value)}
-                      placeholder="Explain what the agent should remember for future decisions..."
+                      placeholder="Write what the AI should remember next time..."
                       className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
                     />
                     <button
@@ -781,15 +955,14 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       }}
                       className="w-full px-3 py-1.5 text-xs font-medium text-slate-800 bg-slate-100 border border-slate-200 rounded-md hover:bg-slate-200 disabled:opacity-50"
                     >
-                      Save to Knowledge Memory
+                      Save Rule to AI Memory
                     </button>
                   </div>
 
-                  {/* Audit Trail */}
                   <div className="pt-3 border-t border-slate-200 space-y-2">
                     <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" />
-                      Audit Trail
+                      Activity History
                     </h3>
                     <div className="space-y-1.5 text-xs">
                       {auditLogs.slice(0, 10).map((log) => (
