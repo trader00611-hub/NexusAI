@@ -1,4 +1,4 @@
-# Meridian Agent — Autonomous AI Product & Engineering Platform
+#  — Autonomous AI Product & Engineering Platform
 
 An AI-native engineering and product triage platform built with TypeScript, Express, native Node SQLite (`node:sqlite`), React 19, Tailwind CSS, and the Google `@google/genai` SDK (`gemini-4-hydrogen`).
 
