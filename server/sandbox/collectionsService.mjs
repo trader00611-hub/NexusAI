@@ -1,7 +1,5 @@
 /**
  * Meridian Sandbox — Collections, Dialer Compliance & Reporting Microservice
- * Note: This module intentionally contains a seeded calculation bug in
- * `calculateDailyCollections` for autonomous investigation and test-driven fixing.
  */
 
 export function toIstDateString(utcIsoString) {
@@ -12,17 +10,16 @@ export function toIstDateString(utcIsoString) {
 }
 
 /**
- * BUGGY IMPLEMENTATION (for Scenario 1 & Scenario 5 demonstration):
- * 1) Does not filter for status === 'SETTLED' (accidentally sums REVERSED & FAILED).
- * 2) Uses raw UTC slice(0, 10) instead of IST business date boundary.
+ * Computes net daily settled collections for a target IST (+05:30) business date.
+ * Only transactions with status === 'SETTLED' are included per KB-VYC73KDPE.
  */
 export function calculateDailyCollections(records, targetDateIst) {
   let totalAmount = 0;
   let transactionCount = 0;
 
   for (const tx of records) {
-    const recordDate = tx.timestampUtc.slice(0, 10);
-    if (recordDate === targetDateIst && tx.status !== 'CANCELLED_LEGACY') {
+    const recordDate = toIstDateString(tx.timestampUtc);
+    if (recordDate === targetDateIst && tx.status === 'SETTLED') {
       totalAmount += Number(tx.amount);
       transactionCount += 1;
     }

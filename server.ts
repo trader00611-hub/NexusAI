@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
 import {
   addAuditLog,
   addKnowledgeDoc,
@@ -31,7 +30,7 @@ import {
 } from './server/sandboxRunner.ts';
 import { ROLE_ACTORS, type UserRole } from './src/types.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 
@@ -69,6 +68,24 @@ function requireRole(allowed: UserRole[]) {
     }
     next();
   };
+}
+
+function formatApiError(err: unknown, fallback: string): { status: number; message: string } {
+  const raw = err instanceof Error ? err.message : fallback;
+  if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('"code":429')) {
+    return {
+      status: 429,
+      message:
+        'Gemini API quota limit reached (429 RESOURCE_EXHAUSTED). Select a billing-enabled API key in Settings > Secrets or retry after quota resets.',
+    };
+  }
+  if (raw.includes('PERMISSION_DENIED') || raw.includes('API_KEY_INVALID') || raw.includes('"code":403')) {
+    return {
+      status: 403,
+      message: 'Gemini API key is invalid or unauthorized. Please verify GEMINI_API_KEY in Settings > Secrets.',
+    };
+  }
+  return { status: 500, message: raw };
 }
 
 // Health check
@@ -131,8 +148,8 @@ app.post('/api/issues', async (req: Request, res: Response) => {
 
     res.status(201).json({ issue, messages: [], approvals: [] });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to create issue.';
-    res.status(500).json({ error: message });
+    const formatted = formatApiError(err, 'Failed to create issue.');
+    res.status(formatted.status).json({ error: formatted.message });
   }
 });
 
@@ -167,8 +184,8 @@ app.post('/api/issues/:id/messages', async (req: Request, res: Response) => {
       auditLogs: listAuditLogs(id),
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Agent processing failed.';
-    res.status(500).json({ error: message });
+    const formatted = formatApiError(err, 'Agent processing failed.');
+    res.status(formatted.status).json({ error: formatted.message });
   }
 });
 
@@ -277,8 +294,8 @@ app.post('/api/issues/:id/simulate-failing-patch', async (req: Request, res: Res
       auditLogs: listAuditLogs(id),
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Simulation failed.';
-    res.status(500).json({ error: message });
+    const formatted = formatApiError(err, 'Simulation failed.');
+    res.status(formatted.status).json({ error: formatted.message });
   }
 });
 
@@ -487,13 +504,14 @@ app.post('/api/evals/run', requireRole(['engineering_lead', 'product_manager']),
     });
     res.json({ runs: listEvalRuns() });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Evaluation run failed.';
-    res.status(500).json({ error: message });
+    const formatted = formatApiError(err, 'Evaluation run failed.');
+    res.status(formatted.status).json({ error: formatted.message });
   }
 });
 
 async function startServer(): Promise<void> {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

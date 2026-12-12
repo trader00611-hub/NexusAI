@@ -32,3 +32,10 @@ Run the sandbox microservice unit tests:
 ```bash
 node --test server/sandbox/collections.test.mjs
 ```
+
+## Documentation
+
+- [Core Logic & Algorithms (`LOGIC_AND_ALGORITHMS.md`)](./LOGIC_AND_ALGORITHMS.md)
+- [System Architecture (`ARCHITECTURE.md`)](./ARCHITECTURE.md)
+- [Engineering Decision Log (`DECISION_LOG.md`)](./DECISION_LOG.md)
+
