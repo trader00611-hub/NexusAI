@@ -178,10 +178,13 @@ export function runSandboxTests(candidatePatch?: { filePath: string; content: st
     }
 
     let rawOutput = '';
+    const childEnv = { ...process.env };
+    delete childEnv.NODE_TEST_CONTEXT;
     try {
       rawOutput = execFileSync(process.execPath, ['--test', '--test-reporter=tap', path.join(tempDir, 'collections.test.mjs')], {
         encoding: 'utf8',
         timeout: 8000,
+        env: childEnv,
       });
     } catch (err: unknown) {
       const e = err as { stdout?: string; stderr?: string; message?: string };
