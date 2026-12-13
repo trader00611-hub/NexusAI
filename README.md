@@ -1,6 +1,7 @@
 # Meridian Agent — Autonomous AI Product & Engineering Platform
 
-**Live Working App:** [https://meridian-agent-6201.ai.studio/](https://meridian-agent-6201.ai.studio/)
+**Live Working App:** [https://meridian-agent-6201.ai.studio/](https://meridian-agent-6201.ai.studio/)  
+**Demo Video:** [Watch 35s Walkthrough (`demo/meridian_agent_demo.mp4`)](./demo/meridian_agent_demo.mp4) · [Spoken Demo Script (`DEMO_SCRIPT.md`)](./DEMO_SCRIPT.md)
 
 [![Meridian Agent CI](https://github.com/trader00611-hub/meridian-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/trader00611-hub/meridian-agent/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/trader00611-hub/meridian-agent)

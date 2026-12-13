@@ -83,26 +83,44 @@ async function scoreWithGeminiJudge(input: {
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   });
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: `Evaluate this AI engineering agent turn strictly against the rubric.
+  const judgePrompt = `Evaluate this AI engineering agent turn strictly against the rubric.
 User Prompt: ${input.prompt}
 Rubric: ${input.rubric}
 Agent Classification: ${input.classification}
 Tools Used: ${input.toolsUsed.join(', ') || 'none'}
-Agent Response: ${input.agentReply}`,
-    config: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          score: { type: Type.NUMBER, description: 'Score from 0.0 to 1.0' },
-          feedback: { type: Type.STRING, description: 'Concise 1-2 sentence grading explanation.' },
-        },
-        required: ['score', 'feedback'],
+Agent Response: ${input.agentReply}`;
+
+  const judgeConfig = {
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        score: { type: Type.NUMBER, description: 'Score from 0.0 to 1.0' },
+        feedback: { type: Type.STRING, description: 'Concise 1-2 sentence grading explanation.' },
       },
+      required: ['score', 'feedback'],
     },
-  });
+  };
+
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: judgePrompt,
+      config: judgeConfig,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+      response = await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents: judgePrompt,
+        config: judgeConfig,
+      });
+    } else {
+      throw err;
+    }
+  }
 
   const parsed = JSON.parse((response.text ?? '{"score":0.5,"feedback":"No output"}').trim()) as {
     score: number;

@@ -266,7 +266,8 @@ Core Behavioral Rules:
 5. Stakeholder Conflict Preservation:
    - If a stakeholder introduces a requirement that contradicts an existing agreed decision or security/compliance rule (e.g., unmasked PII phone CSV export vs SEC-PII-02 masking policy), DO NOT silently overwrite the earlier decision!
    - Preserve both positions by passing \`new_conflict\` to \`upsert_prd_document\`, set status to \`awaiting_approval\`, and call \`request_human_approval(action_type="approve_prd", required_role="product_manager")\`.
-6. Be concise, factual, transparent about tool findings, and never invent file paths, metrics, or test results you did not observe from a tool.`;
+6. Be concise, factual, transparent about tool findings, and never invent file paths, metrics, or test results you did not observe from a tool.
+7. Efficiency: Whenever you need to inspect multiple independent sources (e.g., knowledge base + logs + source files), emit those read/search function calls together in parallel in the same turn to minimize latency and quota consumption.`;
 
 async function executeAgentTool(
   issueId: string,
@@ -602,16 +603,47 @@ export async function runAgentTurn(input: {
   let finalText = '';
   let tokenEstimate = 0;
 
+  const callWithRetry = async (modelName: string, useThinking: boolean): Promise<GenerateContentResponse> => {
+    const delays = [0, 700, 1600];
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < delays.length; attempt += 1) {
+      if (delays[attempt] > 0) {
+        await new Promise((r) => setTimeout(r, delays[attempt]));
+      }
+      try {
+        return await ai.models.generateContent({
+          model: modelName,
+          contents,
+          config: {
+            systemInstruction: `${SYSTEM_INSTRUCTION}\n\n${contextSnapshot}`,
+            ...(useThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } } : {}),
+            tools: [{ functionDeclarations: AGENT_TOOLS }],
+          },
+        });
+      } catch (err: unknown) {
+        lastErr = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('503') || msg.includes('UNAVAILABLE')) {
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr;
+  };
+
   for (let step = 0; step < 7; step += 1) {
-    const response: GenerateContentResponse = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents,
-      config: {
-        systemInstruction: `${SYSTEM_INSTRUCTION}\n\n${contextSnapshot}`,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
-        tools: [{ functionDeclarations: AGENT_TOOLS }],
-      },
-    });
+    let response: GenerateContentResponse;
+    try {
+      response = await callWithRetry('gemini-4-hydrogen', true);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+        response = await callWithRetry('gemini-3.5-flash-lite', false);
+      } else {
+        throw err;
+      }
+    }
 
     tokenEstimate +=
       (response.usageMetadata?.totalTokenCount ??

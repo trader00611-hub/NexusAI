@@ -85,6 +85,12 @@ function formatApiError(err: unknown, fallback: string): { status: number; messa
       message: 'Gemini API key is invalid or unauthorized. Please verify GEMINI_API_KEY in Settings > Secrets.',
     };
   }
+  if (raw.includes('UNAVAILABLE') || raw.includes('"code":503')) {
+    return {
+      status: 503,
+      message: 'Gemini is temporarily busy (503). Please click Send/Retry again in a few seconds.',
+    };
+  }
   return { status: 500, message: raw };
 }
 
