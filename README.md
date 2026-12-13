@@ -1,7 +1,7 @@
 # Meridian Agent — Autonomous AI Product & Engineering Platform
 
 **Live Working App:** [https://meridian-agent-6201.ai.studio/](https://meridian-agent-6201.ai.studio/)  
-**Demo Video:** [Watch 35s Walkthrough (`demo/meridian_agent_demo.mp4`)](./demo/meridian_agent_demo.mp4) · [Spoken Demo Script (`DEMO_SCRIPT.md`)](./DEMO_SCRIPT.md)
+**Demo Video:** [Watch 2.5m Narrated Demo (`demo/meridian_agent_demo.mp4`)](./demo/meridian_agent_demo.mp4) · [Spoken Demo Script (`DEMO_SCRIPT.md`)](./DEMO_SCRIPT.md)
 
 [![Meridian Agent CI](https://github.com/trader00611-hub/meridian-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/trader00611-hub/meridian-agent/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/trader00611-hub/meridian-agent)
@@ -56,7 +56,7 @@ npm start      # Runs Express + SQLite + UI on http://localhost:3000
 | **Bug investigation & resolution sandbox** | [`server/sandbox/`](./server/sandbox) (`collectionsService.mjs`, `collections.test.mjs`, `ledger.json`, `config.json`, `app.log`) + [`server/sandboxRunner.ts`](./server/sandboxRunner.ts) |
 | **AI evaluation framework, test cases & results** | [Eval Runner (`server/eval.ts`)](./server/eval.ts) · [Platform Tests (`server/platform.test.mjs`)](./server/platform.test.mjs) · [Evaluation Results (`EVALUATION_RESULTS.md`)](./EVALUATION_RESULTS.md) |
 | **Setup instructions** | [Quick Local Setup & Verification](#quick-local-setup--verification) below + [`.env.example`](./.env.example) |
-| **Short demonstration video** | [35s HD Demo Video (`demo/meridian_agent_demo.mp4`)](./demo/meridian_agent_demo.mp4) · [Spoken Demo Script (`DEMO_SCRIPT.md`)](./DEMO_SCRIPT.md) |
+| **Short demonstration video** | [2.5m Narrated HD Demo Video (`demo/meridian_agent_demo.mp4`)](./demo/meridian_agent_demo.mp4) · [Spoken Demo Script (`DEMO_SCRIPT.md`)](./DEMO_SCRIPT.md) |
 | **Known limitations & unresolved problems** | [Known Limitations & Unresolved Problems (`KNOWN_LIMITATIONS.md`)](./KNOWN_LIMITATIONS.md) |
 
 ## Documentation
