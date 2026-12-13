@@ -5,7 +5,7 @@ import {
   saveEvalRun,
 } from './db.ts';
 import { runAgentTurn } from './agent.ts';
-import { readSandboxFile, runSandboxTests } from './sandboxRunner.ts';
+import { ORIGINAL_COLLECTIONS_SERVICE, runSandboxTests } from './sandboxRunner.ts';
 import type { EvalRunRecord } from '../src/types.ts';
 
 export interface EvalCaseDefinition {
@@ -139,9 +139,8 @@ export async function runEvaluationSuite(): Promise<EvalRunRecord[]> {
     const t0 = Date.now();
 
     if (testCase.id === 'EVAL-05') {
-      const currentCode = readSandboxFile('collectionsService.mjs');
       // Deliberately flawed partial patch: filters SETTLED, but forgets IST timezone conversion!
-      const flawedPatch = currentCode.replace(
+      const flawedPatch = ORIGINAL_COLLECTIONS_SERVICE.replace(
         "tx.status !== 'CANCELLED_LEGACY'",
         "tx.status === 'SETTLED'"
       );

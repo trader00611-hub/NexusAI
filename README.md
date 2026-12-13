@@ -46,8 +46,24 @@ npm run build  # Builds React production bundle
 npm start      # Runs Express + SQLite + UI on http://localhost:3000
 ```
 
+## Deliverables Checklist
+
+| Deliverable | Where to Find It |
+| :--- | :--- |
+| **Working, deployable application** | Live URL: [https://meridian-agent-6201.ai.studio/](https://meridian-agent-6201.ai.studio/) · [Render Config (`render.yaml`)](./render.yaml) · [CI (`.github/workflows/ci.yml`)](./.github/workflows/ci.yml) |
+| **Complete source code & meaningful commit history** | Full-stack TypeScript/React/Express/SQLite source (`src/`, `server/`, `server.ts`) with staged commits (`git log`) |
+| **Architecture & design documentation** | [System Architecture (`ARCHITECTURE.md`)](./ARCHITECTURE.md) · [Core Logic & Algorithms (`LOGIC_AND_ALGORITHMS.md`)](./LOGIC_AND_ALGORITHMS.md) · [Decision Log (`DECISION_LOG.md`)](./DECISION_LOG.md) |
+| **Bug investigation & resolution sandbox** | [`server/sandbox/`](./server/sandbox) (`collectionsService.mjs`, `collections.test.mjs`, `ledger.json`, `config.json`, `app.log`) + [`server/sandboxRunner.ts`](./server/sandboxRunner.ts) |
+| **AI evaluation framework, test cases & results** | [Eval Runner (`server/eval.ts`)](./server/eval.ts) · [Platform Tests (`server/platform.test.mjs`)](./server/platform.test.mjs) · [Evaluation Results (`EVALUATION_RESULTS.md`)](./EVALUATION_RESULTS.md) |
+| **Setup instructions** | [Quick Local Setup & Verification](#quick-local-setup--verification) below + [`.env.example`](./.env.example) |
+| **Short demonstration video** | [35s HD Demo Video (`demo/meridian_agent_demo.mp4`)](./demo/meridian_agent_demo.mp4) · [Spoken Demo Script (`DEMO_SCRIPT.md`)](./DEMO_SCRIPT.md) |
+| **Known limitations & unresolved problems** | [Known Limitations & Unresolved Problems (`KNOWN_LIMITATIONS.md`)](./KNOWN_LIMITATIONS.md) |
+
 ## Documentation
 
 - [Core Logic & Algorithms (`LOGIC_AND_ALGORITHMS.md`)](./LOGIC_AND_ALGORITHMS.md)
 - [System Architecture (`ARCHITECTURE.md`)](./ARCHITECTURE.md)
 - [Engineering Decision Log (`DECISION_LOG.md`)](./DECISION_LOG.md)
+- [AI Evaluation Framework & Results (`EVALUATION_RESULTS.md`)](./EVALUATION_RESULTS.md)
+- [Known Limitations & Unresolved Problems (`KNOWN_LIMITATIONS.md`)](./KNOWN_LIMITATIONS.md)
+

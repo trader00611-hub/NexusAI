@@ -6,7 +6,7 @@ import type { TestSuiteResult } from '../src/types.ts';
 
 export const SANDBOX_DIR = path.resolve(process.cwd(), 'server', 'sandbox');
 
-const ORIGINAL_COLLECTIONS_SERVICE = `/**
+export const ORIGINAL_COLLECTIONS_SERVICE = `/**
  * Meridian Sandbox — Collections, Dialer Compliance & Reporting Microservice
  * Note: This module intentionally contains a seeded calculation bug in
  * \`calculateDailyCollections\` for autonomous investigation and test-driven fixing.
